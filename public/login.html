@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="header"><div class="header-in">
+  <a class="logo" href="/">책다리</a>
+  <nav class="nav" id="nav"></nav>
+</div></header>
+
+<main class="narrow">
+  <h1>로그인</h1>
+  <p class="lead">계정이 없다면 <a href="/register.html">회원가입</a>을 해 주세요.</p>
+  <form class="panel" id="authForm" data-mode="login">
+    <div class="field"><label for="email">이메일</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="password">비밀번호</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+    <div class="error" id="error" role="alert"></div>
+    <button class="btn primary full" type="submit">로그인</button>
+  </form>
+</main>
+
+<script src="/js/common.js"></script>
+<script src="/js/auth.js"></script>
+</body>
+</html>

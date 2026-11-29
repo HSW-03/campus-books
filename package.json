@@ -1,0 +1,17 @@
+{
+  "name": "campus-books",
+  "version": "1.0.0",
+  "description": "캠퍼스 중고 교재 거래 플랫폼",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^13.2.0",
+    "express": "^4.21.0",
+    "express-session": "^1.18.0",
+    "multer": "^2.0.0"
+  }
+}

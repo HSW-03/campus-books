@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>책 팔기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="header"><div class="header-in">
+  <a class="logo" href="/">책다리</a>
+  <nav class="nav" id="nav"></nav>
+</div></header>
+
+<main class="mid">
+  <h1 id="pageTitle">책 팔기</h1>
+  <p class="lead">책 정보와 사진을 입력해 주세요. (ISBN 자동 입력은 2주차에 추가해요)</p>
+
+  <form id="bookForm" enctype="multipart/form-data">
+    <div class="panel">
+      <div class="field"><label for="title">제목 *</label><input id="title" name="title" maxlength="100" required></div>
+      <div class="row">
+        <div class="field"><label for="author">저자</label><input id="author" name="author"></div>
+        <div class="field"><label for="publisher">출판사</label><input id="publisher" name="publisher"></div>
+      </div>
+      <div class="field"><label for="isbn">ISBN</label><input id="isbn" name="isbn" inputmode="numeric" placeholder="뒤표지 바코드 아래 13자리 숫자"></div>
+      <div class="row">
+        <div class="field"><label for="list_price">정가 (원)</label><input id="list_price" name="list_price" inputmode="numeric"></div>
+        <div class="field"><label for="price">판매가 (원) *</label><input id="price" name="price" inputmode="numeric" required></div>
+      </div>
+      <div class="hint" id="discountText" aria-live="polite"></div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <div class="field"><label for="course_name">과목명</label><input id="course_name" name="course_name" placeholder="예: 자료구조"></div>
+        <div class="field"><label for="professor">교수명</label><input id="professor" name="professor" placeholder="예: 김OO"></div>
+      </div>
+      <div class="field"><label for="condition">책 상태</label>
+        <select id="condition" name="condition">
+          <option value="none">필기 없음</option>
+          <option value="light">필기 약간</option>
+          <option value="heavy">필기 많음</option>
+          <option value="worn">훼손 있음</option>
+        </select>
+      </div>
+      <div class="field"><label for="description">설명</label><textarea id="description" name="description" rows="4" maxlength="2000" placeholder="필기 정도, 사용 학기, 거래 희망 장소 등"></textarea></div>
+    </div>
+
+    <div class="panel">
+      <div class="label">사진</div>
+      <div class="hint" style="margin-bottom:10px">jpg, png, webp · 장당 5MB 이하 · 최대 5장</div>
+      <div class="existing" id="existing"></div>
+      <input id="images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="사진 선택">
+      <div class="previews" id="previews"></div>
+    </div>
+
+    <div class="error" id="error" role="alert"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <a class="btn" href="/">취소</a>
+      <button class="btn primary" type="submit" id="submitBtn">등록하기</button>
+    </div>
+  </form>
+</main>
+
+<script src="/js/common.js"></script>
+<script src="/js/write.js"></script>
+</body>
+</html>
