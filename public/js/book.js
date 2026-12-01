@@ -1,4 +1,4 @@
-// 책 상세: 정보 표시 + 판매자 본인에게만 수정/삭제/상태 변경 버튼 노출
+// 책 상세: 정보 표시 + 찜하기 + 판매자 본인에게만 수정/삭제/상태 변경 버튼 노출
 const id = new URLSearchParams(location.search).get('id');
 const box = document.getElementById('detail');
 
@@ -35,11 +35,14 @@ function render(b, me) {
         ${b.list_price > 0 ? `<div class="meta">정가 <span style="text-decoration:line-through">${won(b.list_price)}</span> · ${won(b.list_price - b.price)} 절약</div>` : ''}
       </div>
 
+      ${!isOwner ? `<button type="button" class="btn wish-btn full" id="wishBtn" aria-pressed="${b.wished}">♥ 찜하기 · <span id="wishCount">${b.wish_count}</span></button>` : ''}
+
       <dl class="info">
         <dt>책 상태</dt><dd>${esc(CONDITIONS[b.condition])}</dd>
         <dt>수업</dt><dd>${esc([b.course_name, b.professor].filter(Boolean).join(' · ') || '-')}</dd>
         <dt>판매자</dt><dd>${esc(b.seller_nickname)}</dd>
         <dt>등록일</dt><dd>${esc(b.created_at.slice(0, 10))}</dd>
+        ${isOwner ? `<dt>찜</dt><dd>${b.wish_count}명</dd>` : ''}
       </dl>
       <p style="white-space:pre-wrap">${esc(b.description)}</p>
 
@@ -65,6 +68,20 @@ function render(b, me) {
       document.querySelector('#mainImg img').src = imgs[btn.dataset.i].file_path;
     };
   });
+
+  // 찜하기 / 찜 취소
+  const wishBtn = document.getElementById('wishBtn');
+  if (wishBtn) {
+    wishBtn.onclick = async () => {
+      if (!me) return goLogin();
+      const on = wishBtn.getAttribute('aria-pressed') === 'true';
+      try {
+        const r = await api(`/api/books/${b.id}/wish`, { method: on ? 'DELETE' : 'POST' });
+        wishBtn.setAttribute('aria-pressed', String(r.wished));
+        document.getElementById('wishCount').textContent = r.count;
+      } catch (e) { alert(e.message); }
+    };
+  }
 
   if (!isOwner) return;
 

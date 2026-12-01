@@ -15,7 +15,7 @@
 
 <main class="mid">
   <h1 id="pageTitle">책 팔기</h1>
-  <p class="lead">책 정보와 사진을 입력해 주세요. (ISBN 자동 입력은 2주차에 추가해요)</p>
+  <p class="lead">ISBN을 넣으면 책 정보가 자동으로 채워져요. 사진을 올리고 판매가를 입력해 주세요.</p>
 
   <form id="bookForm" enctype="multipart/form-data">
     <div class="panel">
@@ -24,7 +24,13 @@
         <div class="field"><label for="author">저자</label><input id="author" name="author"></div>
         <div class="field"><label for="publisher">출판사</label><input id="publisher" name="publisher"></div>
       </div>
-      <div class="field"><label for="isbn">ISBN</label><input id="isbn" name="isbn" inputmode="numeric" placeholder="뒤표지 바코드 아래 13자리 숫자"></div>
+      <div class="field"><label for="isbn">ISBN</label>
+        <div class="inline">
+          <input id="isbn" name="isbn" inputmode="numeric" placeholder="뒤표지 바코드 아래 13자리 숫자">
+          <button type="button" class="btn" id="isbnBtn">책 정보 불러오기</button>
+        </div>
+        <span class="hint" id="isbnMsg" aria-live="polite">ISBN을 입력하고 누르면 제목, 저자, 출판사, 정가가 채워져요.</span>
+      </div>
       <div class="row">
         <div class="field"><label for="list_price">정가 (원)</label><input id="list_price" name="list_price" inputmode="numeric"></div>
         <div class="field"><label for="price">판매가 (원) *</label><input id="price" name="price" inputmode="numeric" required></div>

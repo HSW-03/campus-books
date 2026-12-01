@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../db');
 const { requireLogin } = require('../middleware/auth');
+const { CARD_COLUMNS, withWished } = require('../lib/cards');
 
 const router = express.Router();
 
@@ -89,32 +90,62 @@ router.get('/', (req, res) => {
     where.push('b.status = ?');
     params.push(req.query.status);
   }
+  if (CONDITIONS.includes(req.query.condition)) {
+    where.push('b.condition = ?');
+    params.push(req.query.condition);
+  }
+  const course = String(req.query.course || '').trim();
+  if (course) {
+    where.push('b.course_name LIKE ?');
+    params.push(`%${course}%`);
+  }
+  const professor = String(req.query.professor || '').trim();
+  if (professor) {
+    where.push('b.professor LIKE ?');
+    params.push(`%${professor}%`);
+  }
+  const minPrice = parseInt(req.query.min_price, 10);
+  if (Number.isInteger(minPrice) && minPrice >= 0) {
+    where.push('b.price >= ?');
+    params.push(minPrice);
+  }
+  const maxPrice = parseInt(req.query.max_price, 10);
+  if (Number.isInteger(maxPrice) && maxPrice >= 0) {
+    where.push('b.price <= ?');
+    params.push(maxPrice);
+  }
 
   // 정렬 기준은 허용 목록에서만 고른다 (SQL 인젝션 방지)
-  const ORDER = { latest: 'b.id DESC', price_asc: 'b.price ASC, b.id DESC', price_desc: 'b.price DESC, b.id DESC' };
+  const ORDER = {
+    latest: 'b.id DESC',
+    price_asc: 'b.price ASC, b.id DESC',
+    price_desc: 'b.price DESC, b.id DESC',
+    // 정가 대비 할인율이 높은 순 (정가가 없는 책은 맨 뒤)
+    discount_desc: 'CASE WHEN b.list_price > 0 THEN 1.0 * (b.list_price - b.price) / b.list_price ELSE -1 END DESC, b.id DESC',
+  };
   const order = ORDER[req.query.sort] || ORDER.latest;
   const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
 
   const total = db.prepare(`SELECT COUNT(*) AS c FROM books b ${whereSql}`).get(...params).c;
+  const uid = req.session.userId || 0; // 비로그인이면 0 (찜한 책이 없는 것으로 처리)
   const books = db
     .prepare(
-      `SELECT b.*, u.nickname AS seller_nickname,
-              (SELECT file_path FROM book_images WHERE book_id = b.id ORDER BY sort_order, id LIMIT 1) AS cover
+      `SELECT ${CARD_COLUMNS}
        FROM books b JOIN users u ON u.id = b.seller_id
        ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`
     )
-    .all(...params, PAGE_SIZE, (page - 1) * PAGE_SIZE);
+    .all(uid, ...params, PAGE_SIZE, (page - 1) * PAGE_SIZE);
 
-  res.json({ books, total, page, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) });
+  res.json({ books: books.map(withWished), total, page, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) });
 });
 
 // ---------- 상세 ----------
 router.get('/:id', (req, res) => {
   const book = db
-    .prepare('SELECT b.*, u.nickname AS seller_nickname FROM books b JOIN users u ON u.id = b.seller_id WHERE b.id = ?')
-    .get(req.params.id);
+    .prepare(`SELECT ${CARD_COLUMNS} FROM books b JOIN users u ON u.id = b.seller_id WHERE b.id = ?`)
+    .get(req.session.userId || 0, req.params.id);
   if (!book) return res.status(404).json({ error: '존재하지 않는 글이에요.' });
-  res.json({ book: attachImages(book) });
+  res.json({ book: attachImages(withWished(book)) });
 });
 
 // ---------- 등록 ----------
@@ -212,6 +243,25 @@ router.patch('/:id/status', requireLogin, (req, res) => {
 
   db.prepare('UPDATE books SET status = ? WHERE id = ?').run(req.body.status, req.params.id);
   res.json({ status: req.body.status });
+});
+
+// ---------- 찜하기 / 찜 취소 ----------
+const countWishes = (bookId) => db.prepare('SELECT COUNT(*) AS c FROM wishlists WHERE book_id = ?').get(bookId).c;
+
+router.post('/:id/wish', requireLogin, (req, res) => {
+  const book = db.prepare('SELECT seller_id FROM books WHERE id = ?').get(req.params.id);
+  if (!book) return res.status(404).json({ error: '존재하지 않는 글이에요.' });
+  if (book.seller_id === req.session.userId) {
+    return res.status(400).json({ error: '내가 올린 글은 찜할 수 없어요.' });
+  }
+  // 이미 찜했으면 무시 (PK 중복이라 INSERT OR IGNORE)
+  db.prepare('INSERT OR IGNORE INTO wishlists (user_id, book_id) VALUES (?, ?)').run(req.session.userId, req.params.id);
+  res.json({ wished: true, count: countWishes(req.params.id) });
+});
+
+router.delete('/:id/wish', requireLogin, (req, res) => {
+  db.prepare('DELETE FROM wishlists WHERE user_id = ? AND book_id = ?').run(req.session.userId, req.params.id);
+  res.json({ wished: false, count: countWishes(req.params.id) });
 });
 
 // ---------- 삭제 (본인 글만) ----------

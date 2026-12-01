@@ -15,16 +15,40 @@
 
 <main>
   <h1>이번 학기 교재, 여기서 찾아보세요</h1>
-  <p class="lead">제목, 저자, 과목명, 교수명, ISBN으로 검색할 수 있어요.</p>
+  <p class="lead">과목명이나 교수명으로 찾으면 같은 수업 교재만 모아서 볼 수 있어요.</p>
 
-  <form class="toolbar" id="searchForm" role="search">
-    <input type="search" id="q" aria-label="검색어" placeholder="제목, 저자, 과목명, 교수명, ISBN">
-    <button class="btn primary" type="submit">검색</button>
-    <select id="sort" aria-label="정렬">
-      <option value="latest">최신순</option>
-      <option value="price_asc">낮은 가격순</option>
-      <option value="price_desc">높은 가격순</option>
-    </select>
+  <form id="searchForm" role="search">
+    <div class="toolbar">
+      <input type="search" name="q" aria-label="검색어" placeholder="제목, 저자, 과목명, 교수명, ISBN">
+      <button class="btn primary" type="submit">검색</button>
+      <select id="sort" aria-label="정렬">
+        <option value="latest">최신순</option>
+        <option value="price_asc">낮은 가격순</option>
+        <option value="price_desc">높은 가격순</option>
+        <option value="discount_desc">할인율 높은 순</option>
+      </select>
+    </div>
+
+    <div class="panel filters">
+      <div class="row">
+        <div class="field"><label for="f-course">과목명</label><input id="f-course" name="course" placeholder="예: 자료구조"></div>
+        <div class="field"><label for="f-prof">교수명</label><input id="f-prof" name="professor" placeholder="예: 김OO"></div>
+        <div class="field"><label for="f-cond">책 상태</label>
+          <select id="f-cond" name="condition">
+            <option value="">전체</option>
+            <option value="none">필기 없음</option>
+            <option value="light">필기 약간</option>
+            <option value="heavy">필기 많음</option>
+            <option value="worn">훼손 있음</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="f-min">최소 가격 (원)</label><input id="f-min" name="min_price" type="number" min="0" step="1000"></div>
+        <div class="field"><label for="f-max">최대 가격 (원)</label><input id="f-max" name="max_price" type="number" min="0" step="1000"></div>
+        <div class="field" style="justify-content:flex-end"><button class="btn" type="button" id="resetBtn">필터 초기화</button></div>
+      </div>
+    </div>
   </form>
 
   <div class="chips" role="group" aria-label="거래 상태">

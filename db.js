@@ -39,6 +39,15 @@ CREATE TABLE IF NOT EXISTS book_images (
   sort_order  INTEGER NOT NULL DEFAULT 0
 );
 
+-- 찜하기: 사용자와 책의 N:M 관계를 연결 테이블로 표현 (같은 책을 두 번 찜할 수 없도록 복합 PK)
+CREATE TABLE IF NOT EXISTS wishlists (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  book_id     INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  PRIMARY KEY (user_id, book_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_wishlists_book ON wishlists(book_id);
 CREATE INDEX IF NOT EXISTS idx_books_seller ON books(seller_id);
 CREATE INDEX IF NOT EXISTS idx_images_book  ON book_images(book_id);
 `);

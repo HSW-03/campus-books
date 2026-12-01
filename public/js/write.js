@@ -54,6 +54,30 @@ function updateDiscount() {
 form.elements.list_price.addEventListener('input', updateDiscount);
 form.elements.price.addEventListener('input', updateDiscount);
 
+// ISBN으로 책 정보 불러오기 (서버가 외부 도서 API를 대신 호출한다)
+document.getElementById('isbnBtn').onclick = async () => {
+  const msg = document.getElementById('isbnMsg');
+  const isbn = form.elements.isbn.value.replace(/[^\dXx]/g, '');
+  if (isbn.length !== 10 && isbn.length !== 13) {
+    msg.textContent = 'ISBN은 숫자 10자리 또는 13자리예요.';
+    return;
+  }
+  msg.textContent = '불러오는 중...';
+  try {
+    const d = await api('/api/isbn/' + isbn);
+    if (d.title) form.elements.title.value = d.title;
+    if (d.author) form.elements.author.value = d.author;
+    if (d.publisher) form.elements.publisher.value = d.publisher;
+    if (d.list_price > 0) form.elements.list_price.value = d.list_price;
+    updateDiscount();
+    msg.textContent = d.list_price > 0
+      ? '책 정보를 채웠어요. 틀린 부분은 직접 고쳐 주세요.'
+      : '책 정보를 채웠어요. 정가 정보는 없어서 직접 입력해 주세요.';
+  } catch (e) {
+    msg.textContent = e.message;
+  }
+};
+
 // 선택한 사진 미리보기 + 클라이언트 쪽 1차 검사 (서버도 같은 검사를 다시 한다)
 fileInput.addEventListener('change', () => {
   previews.innerHTML = '';

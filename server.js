@@ -4,6 +4,9 @@ const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
 
+// .env 파일이 있으면 환경변수로 읽는다 (Node 20.12+ / 21.7+). 없으면 그냥 넘어간다.
+try { process.loadEnvFile(path.join(__dirname, '.env')); } catch (e) {}
+
 require('./db'); // 시작할 때 테이블 생성
 
 const app = express();
@@ -27,6 +30,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/books', require('./routes/books'));
+app.use('/api/me', require('./routes/me'));
+app.use('/api/isbn', require('./routes/isbn'));
 app.use('/api', (req, res) => res.status(404).json({ error: '존재하지 않는 API예요.' }));
 
 // 공통 에러 처리 (업로드 오류 포함)

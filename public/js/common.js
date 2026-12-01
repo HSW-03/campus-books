@@ -35,6 +35,7 @@ async function loadNav() {
   if (user) {
     nav.innerHTML =
       '<a class="primary" href="/write.html">책 팔기</a>' +
+      '<a href="/mypage.html">마이페이지</a>' +
       `<span class="who">${esc(user.nickname)}님</span>` +
       '<button type="button" id="logoutBtn">로그아웃</button>';
     document.getElementById('logoutBtn').onclick = async () => {
@@ -51,4 +52,54 @@ async function loadNav() {
 function safeNext() {
   const n = new URLSearchParams(location.search).get('next') || '/';
   return n.startsWith('/') && !n.startsWith('//') ? n : '/';
+}
+
+const goLogin = () => { location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search); };
+
+// ---------- 책 카드 (홈, 마이페이지 공용) ----------
+const HEART_SVG =
+  '<svg width="22" height="22" viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M12 21s-7-4.6-9.3-9.2C1.2 8.6 3 5 6.4 5c2 0 3.6 1.1 5.6 3.2C14 6.1 15.6 5 17.6 5 21 5 22.8 8.6 21.3 11.8 19 16.4 12 21 12 21z"></path></svg>';
+
+// heart: 찜 버튼을 보여줄지 (내 글에는 숨긴다)
+function cardHtml(b, { heart = true } = {}) {
+  const off = discount(b.list_price, b.price);
+  const cover = b.cover ? `<img src="${esc(b.cover)}" alt="${esc(b.title)} 사진">` : esc(b.title);
+  return `
+  <div class="card-wrap">
+    <a class="card" href="/book.html?id=${b.id}" style="${b.status === 'sold' ? 'opacity:.6' : ''}">
+      <div class="cover">${cover}</div>
+      <div class="card-body">
+        <div><span class="badge ${esc(b.status)}">${esc(STATUSES[b.status])}</span> <span class="meta">${esc(CONDITIONS[b.condition])}</span></div>
+        <div><strong>${esc(b.title)}</strong></div>
+        <div class="meta">${esc([b.course_name, b.professor].filter(Boolean).join(' · ') || '수업 정보 없음')}</div>
+        <div>
+          <span class="price">${won(b.price)}</span>
+          ${b.list_price > 0 ? `<span class="old">${won(b.list_price)}</span>` : ''}
+          ${off > 0 ? `<span class="off">${off}%</span>` : ''}
+        </div>
+        <div class="meta">찜 <span class="wish-count">${b.wish_count}</span></div>
+      </div>
+    </a>
+    ${heart ? `<button type="button" class="heart" data-id="${b.id}" aria-pressed="${b.wished}" aria-label="찜하기">${HEART_SVG}</button>` : ''}
+  </div>`;
+}
+
+// 카드 안의 하트 버튼에 클릭 동작을 연결한다
+// onUnwished: 찜을 취소했을 때 호출할 함수 (마이페이지 찜 목록에서 카드를 지울 때 사용)
+function bindHearts(root, me, onUnwished) {
+  root.querySelectorAll('.heart').forEach((btn) => {
+    btn.onclick = async () => {
+      if (!me) return goLogin();
+      const on = btn.getAttribute('aria-pressed') === 'true';
+      try {
+        const r = await api(`/api/books/${btn.dataset.id}/wish`, { method: on ? 'DELETE' : 'POST' });
+        btn.setAttribute('aria-pressed', String(r.wished));
+        btn.closest('.card-wrap').querySelector('.wish-count').textContent = r.count;
+        if (!r.wished && onUnwished) onUnwished(btn.dataset.id);
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+  });
 }
