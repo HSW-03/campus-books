@@ -1,4 +1,4 @@
-# 캠퍼스 중고 교재 거래 플랫폼 (2주차)
+# 캠퍼스 중고 교재 거래 플랫폼
 
 Node.js + Express + SQLite + 순수 HTML/CSS/JS
 
@@ -41,6 +41,11 @@ npm start
 - 검색 필터: 과목명, 교수명, 책 상태, 가격 범위
 - 정렬: 최신순, 낮은 가격순, 높은 가격순, 할인율 높은 순
 
+**3주차**
+- 1:1 채팅: 책 상세 페이지에서 판매자와 대화 시작, 채팅방 목록, 읽음 표시
+- 안 읽은 메시지 수를 상단 메뉴의 "채팅" 옆에 표시
+- 새 메시지는 3초마다 확인하는 방식(폴링)으로 가져옴 (WebSocket 대신, 새 패키지 불필요)
+
 ## 폴더 구조
 
 ```
@@ -52,6 +57,7 @@ routes/auth.js       회원 API
 routes/books.js      책 API, 이미지 업로드, 찜하기
 routes/me.js         마이페이지 API
 routes/isbn.js       ISBN 조회 API (외부 API 호출)
+routes/chat.js       1:1 채팅 API
 public/              프론트엔드 (HTML, CSS, JS)
 uploads/             업로드된 이미지 (git에 올라가지 않음)
 ```
@@ -75,6 +81,11 @@ uploads/             업로드된 이미지 (git에 올라가지 않음)
 | GET | /api/me/books | 내 판매글 | 필요 |
 | GET | /api/me/wishes | 내가 찜한 책 | 필요 |
 | GET | /api/isbn/:isbn | ISBN으로 책 정보 조회 | 필요 |
+| POST | /api/chats | 채팅방 만들기 (`book_id`, 이미 있으면 기존 방) | 필요, 남의 글만 |
+| GET | /api/chats | 내 채팅방 목록 (안 읽은 수 포함) | 필요 |
+| GET | /api/chats/unread-count | 안 읽은 메시지 총 개수 | 필요 |
+| GET | /api/chats/:id/messages | 메시지 목록 (열면 읽음 처리) | 필요, 방 참여자만 |
+| POST | /api/chats/:id/messages | 메시지 보내기 | 필요, 방 참여자만 |
 
 ## DB 테이블
 
@@ -84,7 +95,11 @@ books (id, seller_id → users, title, author, publisher, isbn, list_price, pric
        condition, course_name, professor, description, status, created_at)
 book_images (id, book_id → books, file_path, sort_order)
 wishlists (user_id → users, book_id → books, created_at)   -- PK(user_id, book_id), N:M 연결 테이블
+chat_rooms (id, book_id → books, buyer_id → users, seller_id → users)   -- UNIQUE(book_id, buyer_id)
+messages (id, room_id → chat_rooms, sender_id → users, content, created_at, read_at)
 ```
+
+책이 삭제되면 찜, 채팅방, 메시지, 이미지가 외래키 `ON DELETE CASCADE`로 같이 삭제돼요.
 
 ## 2주차 테스트 체크리스트
 
@@ -98,12 +113,23 @@ wishlists (user_id → users, book_id → books, created_at)   -- PK(user_id, bo
 8. "할인율 높은 순" 정렬이 되는지
 9. 로그인 안 한 상태에서 하트를 누르면 로그인 화면으로 가는지
 
+## 3주차 테스트 체크리스트 (채팅, 계정 2개 필요)
+
+1. 구매자(B)로 남의 책 상세 페이지에서 "판매자와 채팅하기"를 누르면 채팅 화면으로 이동하는지
+2. 메시지를 보내면 바로 내 화면에 나타나는지
+3. 판매자(A)의 상단 메뉴 "채팅" 옆에 빨간 숫자가 뜨는지 (새로고침이 필요할 수 있어요)
+4. A가 채팅방을 열면 숫자가 사라지고, B 화면의 내 메시지 옆에 "읽음"이 뜨는지 (최대 3초)
+5. A가 답장하면 B가 새로고침 없이 3초 안에 받는지
+6. 내 글에는 "판매자와 채팅하기" 버튼이 없는지
+7. 같은 책에서 채팅하기를 다시 눌러도 방이 새로 생기지 않고 기존 방으로 가는지
+8. 제3의 계정(C)이 `/chat.html?room=방번호`로 들어가면 "존재하지 않는 채팅방이에요"가 나오는지
+
 ## 나중에 할 것 (TODO)
 
 - [ ] 이메일 인증: 가입할 때 인증 메일을 보내고 확인해야 로그인 (지금은 형식만 검사해서 없는 이메일로도 가입돼요)
 - [ ] 학교 이메일(`@학교도메인.ac.kr`)만 가입 허용
 - [ ] 학과 필드와 학과별 필터
-- [ ] 1:1 채팅 (WebSocket), 읽지 않은 메시지 알림
+- [ ] 채팅을 WebSocket(실시간 통신)으로 업그레이드 (지금은 3초마다 확인하는 폴링 방식)
 - [ ] 배포할 때: `SESSION_SECRET` 설정, 세션 저장소를 메모리 대신 파일/DB로 변경
 
 ## Git

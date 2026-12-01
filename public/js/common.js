@@ -35,6 +35,7 @@ async function loadNav() {
   if (user) {
     nav.innerHTML =
       '<a class="primary" href="/write.html">책 팔기</a>' +
+      '<a href="/chat.html">채팅<span class="nav-badge" id="navUnread" hidden></span></a>' +
       '<a href="/mypage.html">마이페이지</a>' +
       `<span class="who">${esc(user.nickname)}님</span>` +
       '<button type="button" id="logoutBtn">로그아웃</button>';
@@ -42,10 +43,22 @@ async function loadNav() {
       await api('/api/auth/logout', { method: 'POST' });
       location.href = '/';
     };
+    refreshUnread();
   } else {
     nav.innerHTML = '<a href="/login.html">로그인</a><a class="primary" href="/register.html">회원가입</a>';
   }
   return user;
+}
+
+// 상단 메뉴의 "채팅" 옆에 안 읽은 메시지 수를 표시한다
+async function refreshUnread() {
+  const badge = document.getElementById('navUnread');
+  if (!badge) return;
+  try {
+    const { count } = await api('/api/chats/unread-count');
+    badge.textContent = count > 99 ? '99+' : count;
+    badge.hidden = count === 0;
+  } catch (e) {}
 }
 
 // 로그인 후 돌아갈 주소: 같은 사이트 안의 경로만 허용 (오픈 리다이렉트 방지)

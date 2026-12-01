@@ -47,6 +47,26 @@ CREATE TABLE IF NOT EXISTS wishlists (
   PRIMARY KEY (user_id, book_id)
 );
 
+-- 채팅: 책 한 권당 구매자 한 명이 방 하나를 가진다 (UNIQUE로 중복 방지)
+CREATE TABLE IF NOT EXISTS chat_rooms (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  book_id     INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+  buyer_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  seller_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  UNIQUE (book_id, buyer_id)
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  room_id     INTEGER NOT NULL REFERENCES chat_rooms(id) ON DELETE CASCADE,
+  sender_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  content     TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+  read_at     TEXT                                  -- NULL이면 아직 안 읽음
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_room ON messages(room_id, id);
 CREATE INDEX IF NOT EXISTS idx_wishlists_book ON wishlists(book_id);
 CREATE INDEX IF NOT EXISTS idx_books_seller ON books(seller_id);
 CREATE INDEX IF NOT EXISTS idx_images_book  ON book_images(book_id);

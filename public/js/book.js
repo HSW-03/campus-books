@@ -35,6 +35,7 @@ function render(b, me) {
         ${b.list_price > 0 ? `<div class="meta">정가 <span style="text-decoration:line-through">${won(b.list_price)}</span> · ${won(b.list_price - b.price)} 절약</div>` : ''}
       </div>
 
+      ${!isOwner ? `<button type="button" class="btn primary full" id="chatBtn" style="margin-bottom:8px">판매자와 채팅하기</button>` : ''}
       ${!isOwner ? `<button type="button" class="btn wish-btn full" id="wishBtn" aria-pressed="${b.wished}">♥ 찜하기 · <span id="wishCount">${b.wish_count}</span></button>` : ''}
 
       <dl class="info">
@@ -68,6 +69,18 @@ function render(b, me) {
       document.querySelector('#mainImg img').src = imgs[btn.dataset.i].file_path;
     };
   });
+
+  // 채팅하기: 방을 만들고(이미 있으면 기존 방) 채팅 화면으로 이동
+  const chatBtn = document.getElementById('chatBtn');
+  if (chatBtn) {
+    chatBtn.onclick = async () => {
+      if (!me) return goLogin();
+      try {
+        const { id: roomId } = await api('/api/chats', { method: 'POST', body: { book_id: b.id } });
+        location.href = '/chat.html?room=' + roomId;
+      } catch (e) { alert(e.message); }
+    };
+  }
 
   // 찜하기 / 찜 취소
   const wishBtn = document.getElementById('wishBtn');
